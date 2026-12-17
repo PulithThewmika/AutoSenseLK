@@ -1,6 +1,6 @@
 # ── Core ─────────────────────────────────────────────
 fastapi==0.168.*
-uvicorn[standard]==0.34.*
+uvicorn[standard]==0.57.*
 pydantic==2.*
 pydantic-settings==2.*
 
