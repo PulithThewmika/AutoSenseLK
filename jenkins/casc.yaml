@@ -2,8 +2,29 @@
 # Change this file, then: docker compose restart jenkins
 jenkins:
   systemMessage: "AutoSenseLK CI. Configured by jenkins/casc.yaml; UI edits are overwritten on restart."
-  # ponytail: builds orchestrated on the built-in node; add a separate agent node before exposing Jenkins beyond localhost
-  numExecutors: 2
+  numExecutors: 0   # the controller never builds; all work goes to the agent below
+  nodes:
+    - permanent:
+        name: docker-agent
+        labelString: docker
+        numExecutors: 2
+        remoteFS: /home/jenkins/agent
+        launcher:
+          ssh:
+            host: agent
+            port: 22
+            credentialsId: agent-ssh-key
+            # agent is only reachable on the private compose network
+            sshHostKeyVerificationStrategy: nonVerifyingKeyVerificationStrategy
+        nodeProperties:
+          - envVars:
+              env:
+                - key: DOCKER_HOST
+                  value: tcp://docker:2376
+                - key: DOCKER_CERT_PATH
+                  value: /certs/client
+                - key: DOCKER_TLS_VERIFY
+                  value: "1"
   securityRealm:
     local:
       allowsSignup: false
@@ -16,7 +37,10 @@ jenkins:
 
 unclassified:
   location:
-    url: "http://localhost:8080/"
+    url: "https://${JENKINS_HOST}/"
+  gitHubPluginConfig:
+    hookSecretConfigs:
+      - credentialsId: github-webhook-secret   # reject webhook deliveries not signed with this secret
 
 credentials:
   system:
@@ -28,6 +52,19 @@ credentials:
               description: GitHub PAT for branch/PR scanning and commit statuses
               username: "${GITHUB_USER:-}"
               password: "${GITHUB_TOKEN:-}"
+          - string:
+              scope: GLOBAL
+              id: github-webhook-secret
+              description: Secret GitHub signs webhook deliveries with
+              secret: "${GITHUB_WEBHOOK_SECRET}"
+          - basicSSHUserPrivateKey:
+              scope: SYSTEM
+              id: agent-ssh-key
+              description: Controller -> build agent SSH key
+              username: jenkins
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/run/secrets/agent_key}"
 
 jobs:
   - script: >
@@ -59,6 +96,6 @@ jobs:
           discardOldItems { numToKeep(10) }
         }
         triggers {
-          periodicFolderTrigger { interval('5m') }
+          periodicFolderTrigger { interval('1h') }  // fallback; webhooks trigger builds instantly
         }
       }

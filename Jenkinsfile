@@ -1,7 +1,7 @@
 // AutoSenseLK CI pipeline: lint, test, build and audit all three apps. No deploy.
 // Each stage runs in a throwaway container; the Jenkins controller has only a Docker CLI.
 pipeline {
-    agent any
+    agent { label 'docker' }
 
     options {
         timeout(time: 30, unit: 'MINUTES')
