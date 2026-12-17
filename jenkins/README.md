@@ -27,6 +27,14 @@ docker compose up -d --build
 Open https://localhost (self-signed certificate warning is expected) and log in with
 `JENKINS_ADMIN_ID` / `JENKINS_ADMIN_PASSWORD` from `.env`.
 
+### Instant builds locally (webhook relay)
+GitHub can't reach localhost, so a `smee` container relays webhooks from a smee.io channel:
+1. Create a channel at https://smee.io/new and add to `.env`:
+   `COMPOSE_PROFILES=smee` and `SMEE_URL=https://smee.io/<channel>`
+2. GitHub repo **Settings → Webhooks → Add webhook**: Payload URL = the smee URL,
+   content type `application/json`, Secret = `GITHUB_WEBHOOK_SECRET` from `.env`, events *Pushes* + *Pull requests*.
+3. `docker compose up -d`. Deliveries only reach Jenkins while this stack runs; the hourly scan catches up afterwards.
+
 ## Run it on an Oracle Cloud Always Free VM
 
 ### 1. Create the VM (Oracle console)
