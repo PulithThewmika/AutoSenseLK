@@ -1,0 +1,64 @@
+# Jenkins Configuration as Code — the whole controller is defined here.
+# Change this file, then: docker compose restart jenkins
+jenkins:
+  systemMessage: "AutoSenseLK CI. Configured by jenkins/casc.yaml; UI edits are overwritten on restart."
+  # ponytail: builds orchestrated on the built-in node; add a separate agent node before exposing Jenkins beyond localhost
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: github-token
+              description: GitHub PAT for branch/PR scanning and commit statuses
+              username: "${GITHUB_USER:-}"
+              password: "${GITHUB_TOKEN:-}"
+
+jobs:
+  - script: >
+      multibranchPipelineJob('AutoSenseLK') {
+        description('CI for main, Dev and pull requests. Pipeline lives in /Jenkinsfile.')
+        branchSources {
+          branchSource {
+            source {
+              github {
+                id('autosenselk-github')
+                repoOwner('PulithThewmika')
+                repository('AutoSenseLK')
+                repositoryUrl('https://github.com/PulithThewmika/AutoSenseLK')
+                configuredByUrl(true)
+                credentialsId('github-token')
+                traits {
+                  gitHubBranchDiscovery { strategyId(1) }
+                  gitHubPullRequestDiscovery { strategyId(1) }
+                  headWildcardFilter {
+                    includes('main Dev PR-*')
+                    excludes('')
+                  }
+                }
+              }
+            }
+          }
+        }
+        orphanedItemStrategy {
+          discardOldItems { numToKeep(10) }
+        }
+        triggers {
+          periodicFolderTrigger { interval('5m') }
+        }
+      }

@@ -1,0 +1,35 @@
+# Jenkins controller + Docker-in-Docker daemon (layout from the official Jenkins Docker install guide).
+# Pipeline stages run in throwaway containers on the `docker` service, so the controller needs no Python/Node.
+services:
+  docker:
+    image: docker:dind
+    privileged: true
+    restart: unless-stopped
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - jenkins-docker-certs:/certs/client
+      - jenkins-data:/var/jenkins_home   # same path as the controller so workspace bind-mounts resolve
+    command: --storage-driver overlay2
+
+  jenkins:
+    build: .
+    restart: unless-stopped
+    depends_on: [docker]
+    env_file: .env
+    environment:
+      DOCKER_HOST: tcp://docker:2376
+      DOCKER_CERT_PATH: /certs/client
+      DOCKER_TLS_VERIFY: "1"
+      CASC_JENKINS_CONFIG: /casc/casc.yaml
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - jenkins-docker-certs:/certs/client:ro
+      - ./casc.yaml:/casc/casc.yaml:ro
+
+volumes:
+  jenkins-data:
+  jenkins-docker-certs:
