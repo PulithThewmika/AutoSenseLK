@@ -3,6 +3,8 @@ Full-text search endpoint.
 - GET /search?q=  — search listings by keyword
 """
 
+import re
+
 from fastapi import APIRouter, Query
 
 from app.models.listing import Listing
@@ -12,7 +14,7 @@ router = APIRouter(prefix="/search", tags=["search"])
 
 @router.get("/")
 async def search_listings(
-    q: str = Query(..., min_length=1),
+    q: str = Query(..., min_length=1, max_length=100),
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
 ):
@@ -20,12 +22,12 @@ async def search_listings(
     # Use $regex for case-insensitive text search
     query = {
         "$or": [
-            {"title": {"$regex": q, "$options": "i"}},
-            {"description": {"$regex": q, "$options": "i"}},
-            {"make": {"$regex": q, "$options": "i"}},
-            {"model": {"$regex": q, "$options": "i"}},
-            {"category": {"$regex": q, "$options": "i"}},
-            {"location": {"$regex": q, "$options": "i"}},
+            {"title": {"$regex": re.escape(q), "$options": "i"}},
+            {"description": {"$regex": re.escape(q), "$options": "i"}},
+            {"make": {"$regex": re.escape(q), "$options": "i"}},
+            {"model": {"$regex": re.escape(q), "$options": "i"}},
+            {"category": {"$regex": re.escape(q), "$options": "i"}},
+            {"location": {"$regex": re.escape(q), "$options": "i"}},
         ]
     }
 

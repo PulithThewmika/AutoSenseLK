@@ -1,0 +1,71 @@
+# Jenkins stack: HTTPS proxy -> controller -> SSH build agent -> Docker-in-Docker daemon.
+# Only Caddy (80/443) is reachable from outside; everything else stays on the internal network.
+name: jenkins
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [jenkins]
+    # Automatic HTTPS (Let's Encrypt) for a public hostname; a local self-signed cert for "localhost"
+    command: caddy reverse-proxy --from ${JENKINS_HOST} --to jenkins:8080
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+
+  jenkins:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CASC_JENKINS_CONFIG: /casc/casc.yaml
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+    ports:
+      - "127.0.0.1:8080:8080"   # direct access from the machine itself / an SSH tunnel only
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - ./casc.yaml:/casc/casc.yaml:ro
+      - ./secrets/agent_key:/run/secrets/agent_key:ro
+
+  agent:
+    build:
+      context: .
+      dockerfile: agent.Dockerfile
+    restart: unless-stopped
+    depends_on: [docker]
+    environment:
+      # only the public key: the agent never sees the controller's secrets
+      JENKINS_AGENT_SSH_PUBKEY: ${JENKINS_AGENT_SSH_PUBKEY}
+    volumes:
+      - agent-workspace:/home/jenkins/agent
+      - jenkins-docker-certs:/certs/client:ro
+
+  # Local only: relays GitHub webhooks from a smee.io channel to Jenkins, since GitHub can't reach localhost.
+  # Enabled by COMPOSE_PROFILES=smee in .env; not needed on a public server.
+  smee:
+    image: node:20-alpine
+    profiles: [smee]
+    restart: unless-stopped
+    depends_on: [jenkins]
+    # pinned to v4: v5 strips the trailing slash that /github-webhook/ needs
+    command: npx --yes smee-client@4.4.3 --url ${SMEE_URL:-} --target http://jenkins:8080/github-webhook/
+
+  docker:
+    image: docker:dind
+    # ponytail: privileged dind; move to rootless dind or a dedicated build VM if untrusted code ever runs here
+    privileged: true
+    restart: unless-stopped
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - jenkins-docker-certs:/certs/client
+      - agent-workspace:/home/jenkins/agent   # same path as the agent so workspace bind-mounts resolve
+    command: --storage-driver overlay2
+
+volumes:
+  jenkins-data:
+  jenkins-docker-certs:
+  agent-workspace:
+  caddy-data:

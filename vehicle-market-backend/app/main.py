@@ -51,8 +51,8 @@ def create_app() -> FastAPI:
     # ── CORS ─────────────────────────────────────────────
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # tighten in production
-        allow_credentials=True,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=False,  # API uses an X-API-Key header, not cookies
         allow_methods=["*"],
         allow_headers=["*"],
     )

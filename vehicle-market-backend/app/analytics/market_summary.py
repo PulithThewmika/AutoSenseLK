@@ -2,6 +2,8 @@
 Market summary — overall market statistics and listing counts.
 """
 
+import re
+
 from app.models.listing import Listing
 
 
@@ -45,9 +47,9 @@ async def avg_price_by_make_model(
     """Return average price filtered by optional make/model."""
     match_stage: dict = {"price": {"$gt": 0}}
     if make:
-        match_stage["make"] = {"$regex": make, "$options": "i"}
+        match_stage["make"] = {"$regex": re.escape(make), "$options": "i"}
     if model:
-        match_stage["model"] = {"$regex": model, "$options": "i"}
+        match_stage["model"] = {"$regex": re.escape(model), "$options": "i"}
 
     pipeline = [
         {"$match": match_stage},

@@ -3,6 +3,8 @@ Price trends — compute monthly average price per model.
 Uses PriceSnapshot aggregates (make×model×year×condition) for clean trend data.
 """
 
+import re
+
 from datetime import datetime, timedelta, timezone
 
 from app.models.listing import Listing
@@ -27,9 +29,9 @@ async def monthly_avg_price(
         "created_at": {"$gte": cutoff},
     }
     if make:
-        match_stage["make"] = {"$regex": make, "$options": "i"}
+        match_stage["make"] = {"$regex": re.escape(make), "$options": "i"}
     if model:
-        match_stage["model"] = {"$regex": model, "$options": "i"}
+        match_stage["model"] = {"$regex": re.escape(model), "$options": "i"}
 
     pipeline = [
         {"$match": match_stage},
@@ -73,8 +75,8 @@ async def model_year_price_history(
     Each year entry is averaged across all days to give a stable number.
     """
     match: dict = {
-        "make": {"$regex": make, "$options": "i"},
-        "model": {"$regex": model, "$options": "i"},
+        "make": {"$regex": re.escape(make), "$options": "i"},
+        "model": {"$regex": re.escape(model), "$options": "i"},
         "year": {"$ne": None},
     }
     if condition:

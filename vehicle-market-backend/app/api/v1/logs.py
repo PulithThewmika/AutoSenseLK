@@ -5,15 +5,13 @@ from datetime import datetime
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from typing import List
 
+from app.core.security import verify_api_key
+
 router = APIRouter(prefix="/logs", tags=["logs"])
 
 class ConnectionManager:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
-
-    async def connect(self, websocket: WebSocket):
-        await websocket.accept()
-        self.active_connections.append(websocket)
 
     def disconnect(self, websocket: WebSocket):
         if websocket in self.active_connections:
@@ -67,7 +65,20 @@ logging.getLogger("uvicorn.error").addHandler(ws_handler)
 
 @router.websocket("/stream")
 async def websocket_logs(websocket: WebSocket):
-    await manager.connect(websocket)
+    # Auth: the first message must be the API key (browsers can't set WS headers,
+    # and a key in the URL would leak into the access log this stream broadcasts).
+    await websocket.accept()
+    try:
+        api_key = await asyncio.wait_for(websocket.receive_text(), timeout=10)
+    except WebSocketDisconnect:
+        return
+    except asyncio.TimeoutError:
+        api_key = None
+    if not verify_api_key(api_key):
+        await websocket.close(code=1008, reason="Invalid or missing API key")
+        return
+
+    manager.active_connections.append(websocket)
     try:
         # Send a welcome message
         await websocket.send_text(json.dumps({

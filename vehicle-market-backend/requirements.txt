@@ -1,5 +1,5 @@
 # ── Core ─────────────────────────────────────────────
-fastapi==0.115.*
+fastapi==0.168.*
 uvicorn[standard]==0.34.*
 pydantic==2.*
 pydantic-settings==2.*
@@ -17,16 +17,12 @@ APScheduler==3.*
 scrapy==2.*
 playwright==1.*
 beautifulsoup4==4.*
-lxml==5.*
+lxml==6.*
 
 # ── ML ───────────────────────────────────────────────
 scikit-learn==1.*
 pandas==2.*
 numpy==2.*
-
-# ── Security ─────────────────────────────────────────
-python-jose[cryptography]==3.*
-passlib[bcrypt]==1.*
 
 # ── Logging / Utils ─────────────────────────────────
 python-dotenv==1.*

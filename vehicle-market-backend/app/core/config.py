@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # ── Security ─────────────────────────────────────────
-    API_KEY: str = ""
+    API_KEY: str = ""                        # required for admin endpoints; empty = admin endpoints locked
+    CORS_ORIGINS: list[str] = ["*"]          # JSON list in env, e.g. ["https://autosense.lk"]
     JWT_SECRET: str = "change-me"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
