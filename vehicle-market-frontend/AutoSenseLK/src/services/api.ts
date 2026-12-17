@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const API_BASE = 'http://autosenselk-env.eba-qeeizkpt.eu-north-1.elasticbeanstalk.com/api/v1/';
+// Set per environment in .env.development / .env.production (or the CI build env).
+const API_BASE: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1/';
 
 export const api = axios.create({
   baseURL: API_BASE,

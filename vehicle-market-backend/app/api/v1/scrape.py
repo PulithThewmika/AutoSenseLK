@@ -2,8 +2,9 @@
 Scrape API — manual trigger and status for the scraper.
 """
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends
 
+from app.api.deps import require_api_key
 from app.core.logging import logger
 from app.scraper.runner import run_scrape_cycle, run_brand_scrape
 from app.scraper.brands import BRANDS, CONDITIONS
@@ -34,7 +35,7 @@ async def _run_brand_and_store(brand: str):
         _last_result = {"status": "failed", "brand": brand, "error": str(exc)}
 
 
-@router.post("/trigger")
+@router.post("/trigger", dependencies=[Depends(require_api_key)])
 async def trigger_scrape(background_tasks: BackgroundTasks):
     """
     Kick off a full market scrape (all brands × all conditions).
@@ -52,7 +53,7 @@ async def trigger_scrape(background_tasks: BackgroundTasks):
     }
 
 
-@router.post("/trigger/brand/{brand}")
+@router.post("/trigger/brand/{brand}", dependencies=[Depends(require_api_key)])
 async def trigger_brand_scrape(brand: str, background_tasks: BackgroundTasks):
     """
     Scrape a single brand across all conditions.
@@ -110,7 +111,7 @@ async def scrape_schedule():
     }
 
 
-@router.post("/trigger/pipeline")
+@router.post("/trigger/pipeline", dependencies=[Depends(require_api_key)])
 async def trigger_pipeline(background_tasks: BackgroundTasks):
     """
     Manually trigger the full daily pipeline:

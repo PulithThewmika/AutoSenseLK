@@ -4,6 +4,8 @@ Listings endpoints.
 - GET /listings/{id}     — single listing detail
 """
 
+import re
+
 from fastapi import APIRouter, HTTPException, Query
 from beanie import PydanticObjectId
 
@@ -28,9 +30,9 @@ async def get_listings(
     query: dict = {}
 
     if make:
-        query["make"] = {"$regex": make, "$options": "i"}
+        query["make"] = {"$regex": re.escape(make), "$options": "i"}
     if model:
-        query["model"] = {"$regex": model, "$options": "i"}
+        query["model"] = {"$regex": re.escape(model), "$options": "i"}
     if min_price is not None or max_price is not None:
         price_filter: dict = {}
         if min_price is not None:

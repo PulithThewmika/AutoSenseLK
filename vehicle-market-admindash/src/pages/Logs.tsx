@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { LOGS_WS_URL, getAdminKey, clearAdminKey } from '../services/api';
 
 type LogEntry = {
   ts: string;
@@ -14,10 +15,10 @@ export function Logs() {
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
-    // Determine WS URL based on current host if dynamic, or fixed for dev
-    const wsUrl = 'ws://localhost:8000/api/v1/logs/stream';
-    const ws = new WebSocket(wsUrl);
+    const ws = new WebSocket(LOGS_WS_URL);
     wsRef.current = ws;
+    // First message authenticates the stream (see backend app/api/v1/logs.py)
+    ws.onopen = () => ws.send(getAdminKey());
 
     ws.onmessage = (event) => {
       try {
@@ -38,7 +39,8 @@ export function Logs() {
       console.error("WebSocket error", error);
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
+      if (event.code === 1008) clearAdminKey(); // rejected key: ask again next time
       console.log("WebSocket closed");
     };
 

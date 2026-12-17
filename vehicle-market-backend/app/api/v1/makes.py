@@ -5,6 +5,8 @@ Makes & models endpoints.
 - GET /makes/{make}/models/{model}/years — year-by-year price history
 """
 
+import re
+
 from fastapi import APIRouter
 
 from app.models.vehicle import Make, Model
@@ -44,7 +46,7 @@ async def list_models(make_name: str):
     if db_models:
         # Enrich with live listing counts
         pipeline = [
-            {"$match": {"make": {"$regex": make_name, "$options": "i"}, "model": {"$ne": None}}},
+            {"$match": {"make": {"$regex": re.escape(make_name), "$options": "i"}, "model": {"$ne": None}}},
             {"$group": {"_id": "$model", "count": {"$sum": 1}}},
         ]
         cursor = Listing.aggregate(pipeline)
@@ -67,7 +69,7 @@ async def list_models(make_name: str):
 
     # Fallback: derive from listings
     pipeline = [
-        {"$match": {"make": {"$regex": make_name, "$options": "i"}, "model": {"$ne": None}}},
+        {"$match": {"make": {"$regex": re.escape(make_name), "$options": "i"}, "model": {"$ne": None}}},
         {"$group": {"_id": "$model", "count": {"$sum": 1}}},
         {"$sort": {"count": -1}},
     ]
